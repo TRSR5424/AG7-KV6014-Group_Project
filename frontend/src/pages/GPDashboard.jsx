@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Timeline from '../components/Timeline'
-import { closeAppointment, downloadSummary, getAppointment, listAppointments, listEntries } from '../lib/api'
+import { closeAppointment, downloadSummary, getAppointment, listAppointments, listEntries, updateNotes} from '../lib/api'
 import { formatEntryDate } from '../lib/timeline'
 
 const PATIENT_PREFIX = '#/gp/patients/'
@@ -30,6 +30,9 @@ function GPDashboard({ user, token, onLogout }) {
   const [selected, setSelected] = useState(null)
   const [entries, setEntries] = useState([])
   const [detailLoading, setDetailLoading] = useState(false)
+  const [userNotes, setUserNotes] = useState('')
+  const [notesMessage, setNotesMessage] = useState('')
+  const [notesError, setNotesError] = useState(false)
 
   const loadPatientList = useCallback(async () => {
     try {
@@ -81,10 +84,15 @@ function GPDashboard({ user, token, onLogout }) {
       if (!selectedId) {
         setSelected(null)
         setEntries([])
+        setUserNotes('')
+        setNotesMessage('')
+        setNotesError(false)
         return
       }
       setDetailLoading(true)
       setError(null)
+      setNotesMessage('')
+      setNotesError(false)
       try {
         const [detail, entryData] = await Promise.all([
           getAppointment(token, selectedId),
@@ -93,6 +101,7 @@ function GPDashboard({ user, token, onLogout }) {
         if (!active) return
         setSelected(detail)
         setEntries(entryData.entries || [])
+        setUserNotes(detail.review?.privateNotes || '')
       } catch (err) {
         if (active) setError(err.message)
       } finally {
@@ -152,6 +161,18 @@ function GPDashboard({ user, token, onLogout }) {
     }
   }
 
+  async function handleSaveNotes() {
+    setNotesMessage('')
+    setNotesError(false)
+    try {
+      await updateNotes(token, selectedId, userNotes)
+      setNotesMessage('Saved')
+    } catch (err) {
+      setNotesMessage(err.message)
+      setNotesError(true)
+    }
+  }
+
   async function handleDownload() {
     setError(null)
     setDetailLoading(true)
@@ -174,9 +195,14 @@ function GPDashboard({ user, token, onLogout }) {
             <h2>GP dashboard</h2>
             <p className="auth-subtitle">Signed in as {user.email}</p>
           </div>
-          <button type="button" className="auth-link" onClick={onLogout}>
-            Sign out
-          </button>
+          <div className="actions">
+            <button type="button" className="auth-link" onClick={onLogout}>
+              Sign out
+            </button>
+            <button type="button" className="auth-link" onClick={navigateToPatientList}>
+              Back to patients
+            </button>
+          </div>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
@@ -223,9 +249,6 @@ function GPDashboard({ user, token, onLogout }) {
                 </p>
               </div>
               <div className="actions">
-                <button type="button" className="auth-link" onClick={navigateToPatientList}>
-                  Back to patients
-                </button>
                 <button type="button" className="button" onClick={handleDownload} disabled={detailLoading}>
                   Download PDF
                 </button>
@@ -244,6 +267,41 @@ function GPDashboard({ user, token, onLogout }) {
               title="Patient entries"
               emptyMessage={detailLoading ? 'Loading entries...' : 'No entries recorded for this patient yet'}
             />
+            <div className="auth-field">
+              <label htmlFor="userNotes">Private working notes:</label>
+              <textarea
+                id="userNotes"
+                rows={4}
+                maxLength={4000}
+                value={userNotes}
+                onChange={(event) => {
+                  setUserNotes(event.target.value)
+                  setNotesMessage('')
+                  setNotesError(false)
+                }}
+              />
+              <p className="auth-subtitle">
+                Notes are not included in the PDF and are not visible to patients
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={handleSaveNotes}
+                  disabled={detailLoading || !selected}
+                >
+                  Save notes
+                </button>
+                {notesMessage && (
+                  <p
+                    className={notesError ? 'auth-error' : 'auth-subtitle'}
+                    role={notesError ? 'alert' : 'status'}
+                  >
+                    {notesMessage}
+                  </p>
+                )}
+              </div>
+            </div>
           </section>
         ) : (
           <section className="section">

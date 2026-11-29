@@ -60,6 +60,15 @@ export function closeAppointment(token, id) {
   )
 }
 
+export function updateNotes(token, id, privateNotes) {
+  return requestJson(
+    `/api/appointments/${encodeURIComponent(id)}/review`,
+    token,
+    { method: 'PATCH', body: JSON.stringify({ privateNotes }) },
+    'Could not save notes',
+  )
+}
+
 export async function downloadSummary(token, id) {
   const response = await request(`/api/appointments/${encodeURIComponent(id)}/summary`, token)
   if (!response.ok) {
