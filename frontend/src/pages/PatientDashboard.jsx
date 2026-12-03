@@ -30,9 +30,12 @@ function PatientDashboard({ user, token, onLogout }) {
   const loadEntries = useCallback(async (id) => {
     try {
       const data = await listEntries(token, id)
-      setEntries(data.entries || [])
+      const loadedEntries = data.entries || []
+      setEntries(loadedEntries)
+      return loadedEntries
     } catch (err) {
       setError(err.message)
+      return []
     }
   }, [token])
 
@@ -55,7 +58,13 @@ function PatientDashboard({ user, token, onLogout }) {
         if (open) {
           setAppointmentId(open.id)
         }
-        await loadEntries(selected.id)
+        const loadedEntries = await loadEntries(selected.id)
+        const latestEntry = loadedEntries[loadedEntries.length - 1]
+        if (latestEntry) {
+          setRatings({ ...latestEntry.ratings })
+          setMedications(latestEntry.medications || '')
+          setNotes(latestEntry.notes || '')
+        }
       } catch (err) {
         if (active) setError(err.message)
       }
@@ -101,9 +110,7 @@ function PatientDashboard({ user, token, onLogout }) {
         alert: Boolean(data.alert),
         message: data.urgentHelpMessage,
       })
-      setRatings({})
-      setMedications('')
-      setNotes('')
+      setRatings(rated)
       setCorrectionOf(null)
       await loadEntries(timelineId)
     } catch (err) {
