@@ -1,14 +1,25 @@
-## Run locally
+## Supabase setup
+
+1. In Supabase, create a project and open **Project Settings > API Keys**.
+2. From `backend`, copy `.env.example` to `.env`. Set `SUPABASE_URL` to the project URL and `SUPABASE_SECRET_KEY` to the project's secret key. Also set a unique `JWT_SECRET` of at least 32 characters. `.env.example` is the configuration reference; `.env` holds the private values and must not be committed.
+3. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql) to create the backend tables.
+4. Install dependencies and start the API:
 
 ```powershell
 cd backend
+Copy-Item .env.example .env
+# Edit .env and add your Supabase project URL, secret key, and JWT secret.
 npm install
-$env:JWT_SECRET = "use-a-random-secret-at-least-32-characters"
-npm run seed -- patient@example.test "a-long-test-password"
 npm start
 ```
 
-The seed command prints a single-use invite token and creates a demo GP.
+To create a patient invite in the configured Supabase project:
+
+```powershell
+npm run seed -- patient@example.test "Password123!"
+```
+
+The seed command creates a GP account if none exists, using a randomly generated password, and prints the new GP credentials together with the single-use invite token.
 
 ## API
 
