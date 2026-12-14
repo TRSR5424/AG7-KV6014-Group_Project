@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 const crypto = require("node:crypto");
-const { createDatabase } = require("../src/db");
+const { createSupabaseDatabase } = require("../src/db");
 const { bcrypt, createToken, hashToken } = require("../src/auth");
 
 const [email, password] = process.argv.slice(2);
@@ -14,18 +14,43 @@ if (password.length < 10) {
   process.exit(1);
 }
 
-const db = createDatabase();
-const gp = db.prepare("SELECT id FROM users WHERE role = 'gp' LIMIT 1").get();
-const gpId = gp?.id || crypto.randomUUID();
-if (!gp) {
-  db.prepare("INSERT INTO users (id, email, password_hash, role, created_at) VALUES (?, ?, ?, 'gp', ?)")
-    .run(gpId, "demo.gp@carepath.local", bcrypt.hashSync("DemoGPPassword123!", 12), new Date().toISOString());
+async function seed() {
+  const db = createSupabaseDatabase();
+  try {
+    let gp = await db.findGp();
+    let gpPassword;
+    if (!gp) {
+      gpPassword = crypto.randomBytes(24).toString("base64url");
+      gp = { id: crypto.randomUUID(), email: "demo.gp@carepath.local" };
+      await db.createGp({
+        id: gp.id,
+        email: gp.email,
+        passwordHash: bcrypt.hashSync(gpPassword, 12),
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    const appointmentId = crypto.randomUUID();
+    const token = createToken();
+    const expiresAt = new Date(Date.now() + Number(process.env.INVITE_EXPIRES_HOURS || 72) * 3600000).toISOString();
+    await db.createInvite({
+      appointmentId,
+      gpId: gp.id,
+      scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      createdAt: new Date().toISOString(),
+      inviteId: crypto.randomUUID(),
+      tokenHash: hashToken(token),
+      email,
+      expiresAt
+    });
+
+    console.log(JSON.stringify({ appointmentId, inviteToken: token, gpEmail: gp.email, ...(gpPassword ? { gpPassword } : {}) }, null, 2));
+  } finally {
+    await db.close();
+  }
 }
-const appointmentId = crypto.randomUUID();
-db.prepare("INSERT INTO appointments (id, gp_id, scheduled_at, status, created_at) VALUES (?, ?, ?, 'open', ?)")
-  .run(appointmentId, gpId, new Date(Date.now() + 86400000).toISOString(), new Date().toISOString());
-const token = createToken();
-const expiresAt = new Date(Date.now() + Number(process.env.INVITE_EXPIRES_HOURS || 72) * 3600000).toISOString();
-db.prepare("INSERT INTO invite_tokens (id, token_hash, appointment_id, email, expires_at) VALUES (?, ?, ?, ?, ?)")
-  .run(crypto.randomUUID(), hashToken(token), appointmentId, email, expiresAt);
-console.log(JSON.stringify({ appointmentId, inviteToken: token, gpEmail: "demo.gp@carepath.local", gpPassword: "DemoGPPassword123!" }, null, 2));
+
+seed().catch((error) => {
+  console.error("Could not seed Supabase:", error);
+  process.exitCode = 1;
+});
