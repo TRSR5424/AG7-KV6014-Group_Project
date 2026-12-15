@@ -11,4 +11,4 @@
 |Leah Huckstep|w23017629|Designer|
 
 
-For information on starting the project indvidually go to the 'README.md' files in './frontend' and './backend'
+For information on starting the project indvidually go to the `README.md` files in `./frontend` and `./backend`
