@@ -1,16 +1,27 @@
-# React + Vite
+To run the fron end:
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-Currently, two official plugins are available:
+It can then be accessed by opening the link shown (it will be localhost, likely `http://localhost:5173`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You can login as a patient using:
+patient@example.test
+Password123!
 
-## React Compiler
+You can login as a GP using:
+demo.gp@carepath.local
+9UOmdNMF89OgGAe7DxGV1ZaDEsWwDBHc
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Alternitavly (if the above passwords don't work or you want a different patient account) from project root:
 
-## Expanding the ESLint configuration
+```powershell
+cd backend
+npm run seed -- patient@example.test "Password123!"
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The seed command creates a GP account if none exists, using a randomly generated password, and prints the new GP credentials together with the single-use invite token, which can then be used to create a patient login. Note you need to go to the activate 
+your account page and use the printed invite token as well as use the email entered into the seed command.
