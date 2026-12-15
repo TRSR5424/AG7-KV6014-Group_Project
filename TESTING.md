@@ -12,6 +12,10 @@ Open two terminals.
 
 Terminal 1 (backend):
 
+copy '/backend/.env.example' as '/backend/.env'
+go to the OneDrive and copy the to varibles in 'Supabase secrets' 
+into their correct place in the .env file
+
 cd backend
 npm install
 npm run seed -- testpatient@example.com Password123!

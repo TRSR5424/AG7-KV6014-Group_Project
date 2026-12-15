@@ -260,7 +260,7 @@ describe("CarePath API", () => {
     expect(response.body.review).toBeUndefined();
   });
 
-  it("lets a gp create a patient invite", async () => {
+  it("lets a gp create a patient invite", async () => { 
     const gpToken = issueJwt({ id: gpId, email: "gp@example.test", role: "gp" });
     const response = await request(app)
       .post("/api/invites")
